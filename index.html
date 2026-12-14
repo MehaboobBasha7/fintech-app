@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>QuickRide Transport</title>
+  <style>
+    :root { --bg:#0f172a; --panel:#1e293b; --border:#334155; --text:#e2e8f0; --muted:#94a3b8; --accent:#14b8a6; --accent-d:#0d9488; --warm:#f59e0b; }
+    * { box-sizing: border-box; }
+    body { font-family: "Segoe UI", system-ui, Arial, sans-serif; margin: 0; background: var(--bg); color: var(--text); }
+    header { background: linear-gradient(135deg,#0d9488,#0e7490 60%,#1e3a8a); color: #fff; padding: 18px 24px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; }
+    header span { font-size: 13px; opacity: .85; }
+    .wrap { max-width: 900px; margin: 24px auto; padding: 0 16px; }
+    .panel { background: var(--panel); border: 1px solid var(--border); border-radius: 12px; padding: 20px; margin-bottom: 20px; }
+    h3 { margin-top: 0; color: #f1f5f9; }
+    form { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; align-items: end; }
+    label { font-size: 13px; color: var(--muted); display: block; margin-bottom: 4px; }
+    select, input { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; background: #0f172a; color: var(--text); }
+    select:focus, input:focus { outline: 2px solid var(--accent); border-color: transparent; }
+    button { background: var(--accent); color: #042f2e; font-weight: 600; border: 0; padding: 10px 18px; border-radius: 8px; cursor: pointer; }
+    button:hover { background: #2dd4bf; }
+    .trip { display: flex; justify-content: space-between; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--border); flex-wrap: wrap; gap: 8px; }
+    .trip:last-child { border-bottom: 0; }
+    .type { font-size: 12px; background: rgba(20,184,166,.15); color: #5eead4; padding: 2px 10px; border-radius: 999px; }
+    .price { font-weight: bold; color: var(--warm); margin-right: 8px; font-size: 18px; }
+    .booking { background: rgba(20,184,166,.12); border-left: 4px solid var(--accent); padding: 10px 14px; margin-bottom: 8px; border-radius: 6px; font-size: 14px; }
+    .muted { color: var(--muted); }
+  </style>
+</head>
+<body>
+  <header>
+    <h2>🚌 QuickRide Transport</h2>
+    <span>Served by IHS / Apache</span>
+  </header>
+
+  <div class="wrap">
+    <div class="panel">
+      <h3>Search trips</h3>
+      <form onsubmit="search(event)">
+        <div><label>From</label><select id="from"></select></div>
+        <div><label>To</label><select id="to"></select></div>
+        <div><label>Date</label><input type="date" id="date"></div>
+        <div><button type="submit">Search</button></div>
+      </form>
+    </div>
+
+    <div class="panel">
+      <h3>Available trips</h3>
+      <div id="results"><p class="muted">Choose a route and press Search.</p></div>
+    </div>
+
+    <div class="panel">
+      <h3>My bookings</h3>
+      <div id="bookings"><p class="muted">No bookings yet.</p></div>
+    </div>
+  </div>
+
+<script>
+  const cities = ["Hyderabad", "Bangalore", "Chennai", "Mumbai", "Pune", "Vijayawada"];
+  const types = [["Bus", 1], ["AC Bus", 1.4], ["Train", 0.8]];
+  const times = ["06:00", "09:30", "14:00", "18:45", "22:15"];
+  let bookings = [];
+
+  const from = document.getElementById('from'), to = document.getElementById('to');
+  cities.forEach(c => { from.add(new Option(c)); to.add(new Option(c)); });
+  to.selectedIndex = 1;
+  document.getElementById('date').valueAsDate = new Date();
+
+  function search(e) {
+    e.preventDefault();
+    const f = from.value, t = to.value, d = document.getElementById('date').value;
+    const box = document.getElementById('results');
+    if (f === t) { box.innerHTML = '<p class="muted">Pick two different cities.</p>'; return; }
+    const base = 300 + ((f.length * 37 + t.length * 53) % 500);
+    box.innerHTML = times.map((tm, i) => {
+      const [type, mult] = types[i % types.length];
+      const price = Math.round(base * mult);
+      return `<div class="trip">
+        <div><b>${f} → ${t}</b> <span class="type">${type}</span><br><span class="muted">${d} · departs ${tm}</span></div>
+        <div><span class="price">₹${price}</span> <button onclick="book('${f}','${t}','${d}','${tm}','${type}',${price})">Book</button></div>
+      </div>`;
+    }).join('');
+  }
+
+  function book(f, t, d, tm, type, price) {
+    bookings.push({ id: 'QR' + (1000 + bookings.length + 1), f, t, d, tm, type, price });
+    renderBookings();
+  }
+
+  function renderBookings() {
+    document.getElementById('bookings').innerHTML = bookings.map(b =>
+      `<div class="booking"><b>${b.id}</b> · ${b.f} → ${b.t} · ${b.d} ${b.tm} · ${b.type} · ₹${b.price}</div>`).join('');
+  }
+</script>
+</body>
+</html>
